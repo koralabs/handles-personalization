@@ -55,11 +55,12 @@ test("chain reads stay on hosted Blockfrost when no Demeter key is set", async (
   }
 });
 
-test("the locked-asset check stays on a hosted key and never sends a Demeter key", async () => {
+test("the locked-asset check never uses Demeter or sends its key to hosted", async () => {
   process.env.DEMETER_BLOCKFROST_API_KEY = "demeter-key";
+  delete process.env.KOIOS_API_BEARER_TOKEN;
   const scriptHash = "ab".repeat(28);
   const { calls, fetchFn } = recorder();
-  await assert.rejects(countAssetUtxosAtScript({ scriptHash, network: "preview", blockfrostApiKey: "demeter-key", fetchFn }), /needs a hosted/);
+  await assert.rejects(countAssetUtxosAtScript({ scriptHash, network: "preview", blockfrostApiKey: "demeter-key", fetchFn }), /set KOIOS_API_BEARER_TOKEN/);
   assert.equal(calls.length, 0);
   assert.equal(await countAssetUtxosAtScript({ scriptHash, network: "preview", blockfrostApiKey: "hosted-key", fetchFn }), 0);
   assert.equal(calls[0].url.host, "cardano-preview.blockfrost.io");

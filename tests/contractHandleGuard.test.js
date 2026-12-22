@@ -6,6 +6,9 @@ import { bech32 } from "bech32";
 
 import { assertContractHandleReplaceable, countAssetUtxosAtScript } from "../helpers/contractHandleGuard.js";
 
+// The hosted cases below; the Koios cases pass their token.
+delete process.env.KOIOS_API_BEARER_TOKEN;
+
 const SCRIPT_HASH = "ab".repeat(28);
 const NEXT_SCRIPT_HASH = "cd".repeat(28);
 const guardArgs = {
@@ -144,4 +147,60 @@ test("replacement stops when the alternative-carrier registry cannot be fetched"
       assert.equal(requests.length, 2);
     });
   }
+});
+
+const koiosOutput = (i, assets = [], over = {}) => ({ tx_hash: `${i}`.padStart(64, "0"), tx_index: 0, payment_cred: SCRIPT_HASH, is_spent: false, asset_list: assets, ...over });
+const listing = (rows, offset = 0, total = offset + rows.length) =>
+  new Response(JSON.stringify(rows), { status: rows.length < total ? 206 : 200, headers: { "content-range": rows.length ? `${offset}-${offset + rows.length - 1}/${total}` : "*/0" } });
+const koios = (pages, tips = ["a", "a"]) => {
+  const calls = [];
+  const fetchFn = async (url, init) => {
+    calls.push({ url: String(url), init });
+    if (String(url).endsWith("/tip")) return new Response(JSON.stringify([{ hash: tips.shift() }]), { headers: { "content-range": "0-0/1" } });
+    return pages.shift();
+  };
+  return { calls, fetchFn };
+};
+const onKoios = (fetchFn) => countAssetUtxosAtScript({ scriptHash: SCRIPT_HASH, network: "mainnet", blockfrostApiKey: "hosted", koiosToken: "token", fetchFn });
+const fullPage = (offset, total) => listing(Array.from({ length: 1000 }, (_, i) => koiosOutput(offset + i)), offset, total);
+
+test("Koios: the first page showing a locked output answers, without reading the rest", async () => {
+  const rows = [koiosOutput(0, [{ policy_id: "p" }]), ...Array.from({ length: 999 }, (_, i) => koiosOutput(i + 1))];
+  const { calls, fetchFn } = koios([listing(rows, 0, 21000)]);
+  assert.equal(await onKoios(fetchFn), 1);
+  assert.deepEqual(calls.map((c) => new URL(c.url).pathname), ["/api/v1/tip", "/api/v1/credential_utxos"]);
+  assert.ok(calls.every((c) => c.url.startsWith("https://api.koios.rest/") && c.init.headers.Authorization === "Bearer token"));
+});
+
+test("Koios: nothing locked needs every counted page and an unchanged tip", async () => {
+  const whole = koios([fullPage(0, 1001), listing([koiosOutput(1000)], 1000, 1001)]);
+  assert.equal(await onKoios(whole.fetchFn), 0);
+  assert.equal(whole.calls.length, 4);
+  const last = koios([fullPage(0, 1001), listing([koiosOutput(1000, [{ policy_id: "p" }])], 1000, 1001)]);
+  assert.equal(await onKoios(last.fetchFn), 1);
+  const empty = koios([listing([])]);
+  assert.equal(await onKoios(empty.fetchFn), 0);
+});
+
+test("Koios: anything short of that stops with no count", async () => {
+  for (const [pages, tips, reason] of [
+    [[listing([koiosOutput(0)], 0, 2)], undefined, /partial or changing/],
+    [[fullPage(0, 1001), listing([])], undefined, /no exact count|partial/],
+    [[new Response("[]")], undefined, /no exact count/],
+    [[listing([koiosOutput(0, [], { is_spent: true })])], undefined, /unusable/],
+    [[listing([koiosOutput(0, [], { payment_cred: NEXT_SCRIPT_HASH })])], undefined, /unusable/],
+    [[listing([koiosOutput(0)])], ["a", "b"], /tip moved/],
+    [[new Response("x", { status: 500 })], undefined, /HTTP 500/],
+  ]) {
+    await assert.rejects(onKoios(koios(pages, tips).fetchFn), reason);
+  }
+});
+
+// Last: the stated wait is remembered for the rest of this process.
+test("Koios: a stated wait stops the count and nothing calls again", async () => {
+  const first = koios([new Response("slow", { status: 429, headers: { "retry-after": "30" } })]);
+  await assert.rejects(onKoios(first.fetchFn), /HTTP 429 \(retry after 30s\)/);
+  const second = koios([listing([])]);
+  await assert.rejects(onKoios(second.fetchFn), /do not call again/);
+  assert.equal(second.calls.length, 0);
 });
