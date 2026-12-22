@@ -14,6 +14,7 @@
 - [Branch Coverage Matrix](./spec/branch-coverage.md)
 - [Contract Deployment Pipeline](./spec/contract-deployment-pipeline.md)
 - [Settings Namespace Cutover](./spec/settings-namespace-cutover.md)
+- [Offline Artifact Signing Runbook](./spec/offline-artifact-signing.md)
 - [Contract Handle Reassignment Runbook](./spec/contract-handle-reassignment-runbook.md)
 - [Aiken Conversion Spec](./spec/aiken-conversion-spec.md)
 - [Aiken Conversion Task List](./spec/aiken-conversion-task-list.md)
