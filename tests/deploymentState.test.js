@@ -75,6 +75,15 @@ test("loads the preprod and mainnet desired deployment YAML fixtures", async () 
   assert.equal(mainnet.settings.values["pers@handle_settings"].settings_cred, "d0496ab7c9be3c9947676328dbac37dcb39d0f0586a22f4ee9c49494");
 });
 
+test("Mainnet valid_contracts lists no persdsg hash", async () => {
+  // Invariant: the desired Mainnet settings keep persdsg hashes in persdsg_hashes only.
+  // Negative control: listing any persdsg_hashes entry under valid_contracts fails this.
+  const mainnet = await loadDesiredDeploymentState(path.resolve(__dirname, "../deploy/mainnet/personalization.yaml"));
+  const { valid_contracts: valid, persdsg_hashes: persdsg } = mainnet.settings.values["pers@handle_settings"];
+  assert.ok(persdsg.length > 0);
+  assert.deepEqual(persdsg.filter((hash) => valid.includes(hash)), []);
+});
+
 test("rejects observed-only live fields inside desired deployment YAML", () => {
   // Feature: desired deployment YAML excludes volatile live chain fields.
   // Failure mode: bootstrap/live snapshots could be committed directly and create unstable drift plans.

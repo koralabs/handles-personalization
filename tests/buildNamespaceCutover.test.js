@@ -7,6 +7,7 @@ import {
   LEGACY_PROXY_MIGRATION_HASH,
   patchSettings,
   referenceHandleWitnessConfig,
+  settingsContractHashes,
 } from "../scripts/buildNamespaceCutover.js";
 
 const hash = (byte) => Buffer.alloc(28, byte);
@@ -75,4 +76,9 @@ test("namespace cutover rejects an invalid settings datum instead of manufacturi
   // Failure mode: malformed input is emitted as a signable multisig transaction.
   const malformed = Buffer.from(encodeCbor([1, 2, 3])).toString("hex");
   assert.throws(() => patchSettings(malformed, [hash(6)], hash(8)), /9- or 10-element/);
+});
+
+test("the rollout adds no persdsg hash to valid_contracts", () => {
+  const validators = Object.fromEntries(["persprx", "perspz", "perslfc", "persdsg"].map((slug, i) => [slug, { hashBytes: hash(10 + i) }]));
+  assert.deepEqual(settingsContractHashes(validators), [hash(10), hash(11), hash(12), LEGACY_PROXY_MIGRATION_HASH]);
 });
