@@ -136,8 +136,9 @@ validator rejected.
    [`adahandle-deployments/docs/contract-deployment-pipeline.md`](../../../adahandle-deployments/docs/contract-deployment-pipeline.md).
    **Order matters** — `persdsg` first (perspz hardcodes its hash), then
    the rest.
-2. Update the `pers@handle_settings` datum to register the new
-   `valid_contracts` script hashes — requires multisig co-signing.
+2. Update the `pers@handle_settings` datum to register the new script
+   hashes (`persdsg` in `persdsg_hashes`, the others in `valid_contracts`) —
+   requires multisig co-signing.
 3. Unset `LOCAL_PERS_UNOPTIMIZED_CBOR_PATH` and re-run the e2e suite live
    against preview — the BFF now fetches the freshly-published
    `unoptimizedCbor` from `api.handle.me/scripts` and submission goes

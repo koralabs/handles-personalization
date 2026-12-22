@@ -75,6 +75,12 @@ const hashValidator = async (validator) => {
   );
 };
 
+// The `valid_contracts` additions: every validator except `persdsg`, whose hash is listed in `persdsg_hashes`.
+export const settingsContractHashes = (validators) => [
+  ...Object.entries(validators).filter(([slug]) => slug !== "persdsg").map(([, value]) => value.hashBytes),
+  LEGACY_PROXY_MIGRATION_HASH,
+];
+
 export const patchSettings = (datumHex, contractHashes, persdsgHash) => {
   const fields = cbor.decodeFirstSync(Buffer.from(datumHex, "hex"));
   if (!Array.isArray(fields) || (fields.length !== 9 && fields.length !== 10)) {
@@ -200,10 +206,7 @@ const main = async () => {
     // LBL_100 outputs remain there. The old proxy consults legacy pz_settings,
     // while the current perslfc migration observer consults canonical settings
     // and requires the source validator hash to be authorized too.
-    const migrationContractHashes = [
-      ...Object.values(validators).map((value) => value.hashBytes),
-      LEGACY_PROXY_MIGRATION_HASH,
-    ];
+    const migrationContractHashes = settingsContractHashes(validators);
     const canonicalSettings = patchSettings(
       await fetchDatumHex(network, "pers@handle_settings"),
       migrationContractHashes,
