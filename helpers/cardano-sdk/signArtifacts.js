@@ -5,6 +5,7 @@
 // Wallets are injected ({ privateKey, publicKey, address }, e.g. from
 // getPolicyWallet); this module never reads keys or the environment.
 
+import { chainAuth, chainBase } from "./chainApi.js";
 import { Buffer } from "node:buffer";
 
 import cbor from "cbor";
@@ -156,8 +157,8 @@ export const blockfrostInputAddressLookup = ({ network, apiKey, fetchFn = fetch,
     let response;
     let body;
     try {
-      response = await limited(`https://cardano-${network}.blockfrost.io/api/v0/txs/${txId}/utxos`, {
-        headers: { project_id: apiKey, "User-Agent": "kora-namespace-cutover/1.0" },
+      response = await limited(`${chainBase(network)}/txs/${txId}/utxos`, {
+        headers: { ...chainAuth(apiKey), "User-Agent": "kora-namespace-cutover/1.0" },
       });
       if (response.ok) body = await response.json();
     } catch (error) {

@@ -36,6 +36,7 @@
 // scripts/addV3HashesToValidContracts.js depends on (the hashes are already
 // in valid_contracts once that tx is signed + submitted).
 
+import { chainAuth, chainBase } from "../helpers/cardano-sdk/chainApi.js";
 import { Buffer } from "node:buffer";
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -115,8 +116,8 @@ const PREFIX_222 = "000de140";
 const verifyHandleOnChain = async (handle, network, blockfrostApiKey) => {
   const handleHex = Buffer.from(handle, "utf8").toString("hex");
   const assetUnit = `${HANDLE_POLICY_ID}${PREFIX_222}${handleHex}`;
-  const url = `https://cardano-${network}.blockfrost.io/api/v0/assets/${assetUnit}`;
-  const r = await fetch(url, { headers: { project_id: blockfrostApiKey } });
+  const url = `${chainBase(network)}/assets/${assetUnit}`;
+  const r = await fetch(url, { headers: { ...chainAuth(blockfrostApiKey) } });
   if (!r.ok) return false;
   const j = await r.json();
   return Number(j.quantity ?? 0) > 0;
@@ -138,10 +139,10 @@ const computeExpectedRefScriptHash = async (contractSlug) => {
 };
 
 const waitForTxConfirmation = async (network, blockfrostApiKey, txId, timeoutMs = 180_000) => {
-  const url = `https://cardano-${network}.blockfrost.io/api/v0/txs/${txId}`;
+  const url = `${chainBase(network)}/txs/${txId}`;
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
-    const r = await fetch(url, { headers: { project_id: blockfrostApiKey } });
+    const r = await fetch(url, { headers: { ...chainAuth(blockfrostApiKey) } });
     if (r.ok) return true;
     await sleep(5000);
   }
@@ -158,7 +159,7 @@ const main = async () => {
   const policyKeyBech32 =
     (args["policy-key"] || minting.POLICY_KEY || process.env.POLICY_KEY || "").trim();
   const blockfrostApiKey =
-    (args["blockfrost-api-key"] || minting.BLOCKFROST_API_KEY || process.env.BLOCKFROST_API_KEY || "").trim();
+    (args["blockfrost-api-key"] || minting.BLOCKFROST_API_KEY || process.env.BLOCKFROST_API_KEY || process.env.DEMETER_BLOCKFROST_API_KEY || "").trim();
   const dryRun = args["dry-run"] === "true";
 
   if (!policyKeyBech32) throw new Error("POLICY_KEY is required");
@@ -229,8 +230,8 @@ const main = async () => {
       // Conway's input-ref-script fee correctly. cardano-sdk 0.46.12 doesn't
       // include input ref-scripts in its fee estimate; we pad explicitly via
       // buildReferenceScriptDeploymentTx({ inputRefScriptBytes }).
-      const sizeUrl = `https://cardano-${network}.blockfrost.io/api/v0/scripts/${onChainHash}/cbor`;
-      const sizeResp = await fetch(sizeUrl, { headers: { project_id: blockfrostApiKey } });
+      const sizeUrl = `${chainBase(network)}/scripts/${onChainHash}/cbor`;
+      const sizeResp = await fetch(sizeUrl, { headers: { ...chainAuth(blockfrostApiKey) } });
       if (sizeResp.ok) {
         const { cbor: scriptCborHex } = await sizeResp.json();
         if (typeof scriptCborHex === "string") {

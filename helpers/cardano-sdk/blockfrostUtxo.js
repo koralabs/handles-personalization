@@ -1,3 +1,4 @@
+import { chainAuth, chainBase } from "./chainApi.js";
 import { Cardano, Serialization } from "./index.js";
 
 const parseBlockfrostValue = (amounts) => {
@@ -50,13 +51,13 @@ export const fetchBlockfrostUtxos = async (
   fetchFn = fetch,
   { excludeWithReferenceScripts = false } = {}
 ) => {
-  const host = `https://cardano-${network}.blockfrost.io/api/v0`;
+  const host = chainBase(network);
   const allUtxos = [];
   let page = 1;
   while (true) {
     const response = await fetchFn(
       `${host}/addresses/${address}/utxos?page=${page}&count=100`,
-      { headers: { "Content-Type": "application/json", project_id: apiKey } }
+      { headers: { "Content-Type": "application/json", ...chainAuth(apiKey) } }
     );
     if (response.status === 404) break;
     if (!response.ok) {
@@ -75,9 +76,9 @@ export const fetchBlockfrostUtxos = async (
 };
 
 export const fetchBlockfrostTxOutput = async (txHash, outputIndex, apiKey, network, fetchFn = fetch) => {
-  const host = `https://cardano-${network}.blockfrost.io/api/v0`;
+  const host = chainBase(network);
   const response = await fetchFn(`${host}/txs/${txHash}/utxos`, {
-    headers: { "Content-Type": "application/json", project_id: apiKey },
+    headers: { "Content-Type": "application/json", ...chainAuth(apiKey) },
   });
   if (!response.ok) {
     throw new Error(`Blockfrost tx outputs fetch: HTTP ${response.status}`);

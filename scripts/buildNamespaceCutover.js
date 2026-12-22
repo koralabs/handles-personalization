@@ -3,6 +3,7 @@
 // personalization from the legacy settings handles to the canonical pers*
 // namespace. This script never signs or submits.
 
+import { chainAuth, chainBase } from "../helpers/cardano-sdk/chainApi.js";
 import { Buffer } from "node:buffer";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -98,8 +99,8 @@ const fetchInputRefScriptBytes = async (network, apiKey, handle) => {
   });
   if (!handleResponse.ok) throw new Error(`${network} ${handle}: HTTP ${handleResponse.status}`);
   const [txId, indexText] = (await handleResponse.json()).utxo.split("#");
-  const utxoResponse = await fetch(`https://cardano-${network}.blockfrost.io/api/v0/txs/${txId}/utxos`, {
-    headers: { project_id: apiKey },
+  const utxoResponse = await fetch(`${chainBase(network)}/txs/${txId}/utxos`, {
+    headers: { ...chainAuth(apiKey) },
   });
   if (!utxoResponse.ok) throw new Error(`${network} ${handle} UTxO: HTTP ${utxoResponse.status}`);
   const output = (await utxoResponse.json()).outputs.find(
@@ -107,8 +108,8 @@ const fetchInputRefScriptBytes = async (network, apiKey, handle) => {
   );
   if (!output?.reference_script_hash) return 0;
   const scriptResponse = await fetch(
-    `https://cardano-${network}.blockfrost.io/api/v0/scripts/${output.reference_script_hash}/cbor`,
-    { headers: { project_id: apiKey } },
+    `${chainBase(network)}/scripts/${output.reference_script_hash}/cbor`,
+    { headers: { ...chainAuth(apiKey) } },
   );
   if (!scriptResponse.ok) throw new Error(`${network} old ${handle} script: HTTP ${scriptResponse.status}`);
   return (await scriptResponse.json()).cbor.length / 2;
@@ -135,7 +136,7 @@ const writeArtifact = (outDir, number, name, description, built) => {
 const main = async () => {
   const args = parseArgs(process.argv.slice(2));
   const network = args.network;
-  const apiKey = args["blockfrost-api-key"] || process.env.BLOCKFROST_API_KEY;
+  const apiKey = args["blockfrost-api-key"] || process.env.BLOCKFROST_API_KEY || process.env.DEMETER_BLOCKFROST_API_KEY;
   const outDir = args["out-dir"];
   const referenceScriptsOnly = args["reference-scripts-only"] === "true";
   if (!NATIVE_SCRIPT_BY_NETWORK[network] || !apiKey || !outDir) {

@@ -5,6 +5,11 @@ import { bech32 } from "bech32";
 // Count UTxOs holding anything besides ADA under `scriptHash`'s payment credential (every stake
 // variant). Handles locked under a contract version keep needing that version's reference script.
 export const countAssetUtxosAtScript = async ({ scriptHash, network, blockfrostApiKey, fetchFn = fetch }) => {
+  // Not on Demeter: its answer for a payment-credential address is unproven, and an empty one would approve a reuse that
+  // strands locked assets. It stays on a hosted key until it has a counted replacement.
+  if (!blockfrostApiKey || blockfrostApiKey === process.env.DEMETER_BLOCKFROST_API_KEY?.trim()) {
+    throw new Error("Cannot count the assets locked under the script: this check needs a hosted BLOCKFROST_API_KEY");
+  }
   const credential = bech32.encode("script", bech32.toWords(Buffer.from(scriptHash, "hex")));
   const host = `https://cardano-${network}.blockfrost.io/api/v0`;
   let count = 0;

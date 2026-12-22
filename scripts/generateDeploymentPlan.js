@@ -145,7 +145,9 @@ const main = async () => {
   // Per-contract reference-script deploys: emit one tx-NN.cbor per contract
   // with script-hash drift (in YAML order). Each is signed by the deployer
   // who holds the corresponding deployment SubHandle.
-  if (changeAddress && cborUtxosJson && blockfrostApiKey) {
+  // Transaction building reads the chain with the Demeter key when one is set. SubHandle discovery keeps the hosted key.
+  const chainKey = blockfrostApiKey || process.env.DEMETER_BLOCKFROST_API_KEY || "";
+  if (changeAddress && cborUtxosJson && chainKey) {
     for (const contractEntry of plan.summaryJson.contracts) {
       if (contractEntry.drift_type !== "script_hash_only") continue;
       if (contractEntry.subhandle.action !== "allocate") continue;
@@ -162,7 +164,7 @@ const main = async () => {
         handleName,
         changeAddress,
         cborUtxos: JSON.parse(cborUtxosJson),
-        blockfrostApiKey,
+        blockfrostApiKey: chainKey,
       });
       const ordinal = String(transactionOrder.length + 1).padStart(2, "0");
       const fileName = `tx-${ordinal}.cbor`;
@@ -181,7 +183,7 @@ const main = async () => {
   // tx-NN.cbor (numbered after any preceding deploy txs) signed by the
   // native script multisig.
   if (plan.driftType === "settings_only" || plan.driftType === "script_hash_and_settings") {
-    const haveTxInputs = Boolean(blockfrostApiKey && nativeScriptCborFile);
+    const haveTxInputs = Boolean(chainKey && nativeScriptCborFile);
     let txArtifact = null;
     let settingsArtifact;
 
@@ -191,7 +193,7 @@ const main = async () => {
         live,
         desired,
         nativeScriptCborHex,
-        blockfrostApiKey,
+        blockfrostApiKey: chainKey,
         userAgent,
       });
       settingsArtifact = built.settingsArtifact;
