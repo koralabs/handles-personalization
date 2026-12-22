@@ -1,3 +1,4 @@
+import { chainAuth, chainBase } from "./chainApi.js";
 import { Cardano } from "./index.js";
 
 const toNumber = (value, label) => {
@@ -7,12 +8,12 @@ const toNumber = (value, label) => {
   throw new Error(`Invalid Blockfrost ${label}: expected a finite number`);
 };
 
-const getBlockfrostHost = (network) => `https://cardano-${network}.blockfrost.io/api/v0`;
+const getBlockfrostHost = (network) => chainBase(network);
 
 const fetchBlockfrostJson = async (path, apiKey, network, fetchFn) => {
   const url = `${getBlockfrostHost(network)}${path.startsWith("/") ? path : `/${path}`}`;
   const response = await fetchFn(url, {
-    headers: { "Content-Type": "application/json", project_id: apiKey },
+    headers: { "Content-Type": "application/json", ...chainAuth(apiKey) },
   });
   if (!response.ok) {
     throw new Error(`Blockfrost ${path}: HTTP ${response.status}`);

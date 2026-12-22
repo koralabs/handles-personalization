@@ -43,3 +43,9 @@ node tests.js
 ```
 OPTIMIZE=true REMOVE_ERRORS=true node compile.js
 ```
+
+## Chain provider
+The deployment planner and the contract tools read the chain with `BLOCKFROST_API_KEY` (hosted Blockfrost, ends 2027-01-31).
+With `DEMETER_BLOCKFROST_API_KEY` set (one key per network) they use Demeter's Blockfrost-compatible API instead. The check that
+counts assets locked under a script does not use Demeter: it uses counted Koios reads when `KOIOS_API_BEARER_TOKEN` is
+set, and a hosted key otherwise.

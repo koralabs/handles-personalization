@@ -108,7 +108,7 @@ const main = async () => {
   const policyKeyBech32 =
     (args["policy-key"] || minting.POLICY_KEY || process.env.POLICY_KEY || "").trim();
   const blockfrostApiKey =
-    (args["blockfrost-api-key"] || minting.BLOCKFROST_API_KEY || process.env.BLOCKFROST_API_KEY || "").trim();
+    (args["blockfrost-api-key"] || minting.BLOCKFROST_API_KEY || process.env.BLOCKFROST_API_KEY || process.env.DEMETER_BLOCKFROST_API_KEY || "").trim();
   const dryRun = args["dry-run"] === "true";
   const userAgent = "kora-cutover/1.0";
 

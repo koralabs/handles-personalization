@@ -125,6 +125,9 @@ jobs:
           PREVIEW_BLOCKFROST_API_KEY: ${{ secrets.PREVIEW_BLOCKFROST_API_KEY }}
           PREPROD_BLOCKFROST_API_KEY: ${{ secrets.PREPROD_BLOCKFROST_API_KEY }}
           MAINNET_BLOCKFROST_API_KEY: ${{ secrets.MAINNET_BLOCKFROST_API_KEY }}
+          PREVIEW_DEMETER_BLOCKFROST_API_KEY: ${{ secrets.PREVIEW_DEMETER_BLOCKFROST_API_KEY }}
+          PREPROD_DEMETER_BLOCKFROST_API_KEY: ${{ secrets.PREPROD_DEMETER_BLOCKFROST_API_KEY }}
+          MAINNET_DEMETER_BLOCKFROST_API_KEY: ${{ secrets.MAINNET_DEMETER_BLOCKFROST_API_KEY }}
         run: |
           set -eu
           mkdir -p artifacts
@@ -136,6 +139,8 @@ jobs:
             # SubHandle ordinal discovery reads the network's Blockfrost key from BLOCKFROST_API_KEY.
             bf_var="$(echo "$network" | tr '[:lower:]' '[:upper:]')_BLOCKFROST_API_KEY"
             export BLOCKFROST_API_KEY="${!bf_var:-}"
+            demeter_var="$(echo "$network" | tr '[:lower:]' '[:upper:]')_DEMETER_BLOCKFROST_API_KEY"
+            export DEMETER_BLOCKFROST_API_KEY="${!demeter_var:-}"
             if [ -n "$CHANGE_ADDRESS" ]; then
               args+=(--change-address "$CHANGE_ADDRESS" --cbor-utxos-json "$CBOR_UTXOS_JSON")
             fi

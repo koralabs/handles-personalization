@@ -1,6 +1,7 @@
+import { chainAuth, chainBase } from "./chainApi.js";
 import { Buffer } from "node:buffer";
 
-const blockfrostHost = (network) => `https://cardano-${network}.blockfrost.io/api/v0`;
+const blockfrostHost = (network) => chainBase(network);
 
 // Submits a fully signed Conway tx CBOR via Blockfrost's
 // /tx/submit endpoint. Returns the tx hash on success.
@@ -16,7 +17,7 @@ export const submitTx = async ({ network, signedTxCborHex, blockfrostApiKey, fet
     method: "POST",
     headers: {
       "Content-Type": "application/cbor",
-      project_id: blockfrostApiKey,
+      ...chainAuth(blockfrostApiKey),
     },
     body,
   });

@@ -1,6 +1,6 @@
 {
-  "commit": "1e4ab986afe0be727ef7d8639e67eb38f752a5f8",
+  "commit": "6ef1c371d000e45f3be9d0782b9721b4816bdfb2",
   "result": "pass",
-  "command": "bash /home/jesse/.local/state/kora-rollout/personalization-merge-20261222/gate.sh",
-  "at": "2026-12-22T17:33:25Z"
+  "command": "bash -c cd /var/tmp/planners/export && scripts/local-tests.sh",
+  "at": "2026-12-22T22:27:49Z"
 }

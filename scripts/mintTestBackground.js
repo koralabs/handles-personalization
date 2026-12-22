@@ -21,6 +21,7 @@
 //   - liveTxRunner.manifest.fresh.json scope 03 fixture is updated to
 //     reference the new bg_asset
 
+import { chainAuth, chainBase } from "../helpers/cardano-sdk/chainApi.js";
 import { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
 
@@ -192,8 +193,8 @@ const fetchUtxosBlockfrost = async (address, blockfrostApiKey, network) => {
   const allUtxos = [];
   let page = 1;
   while (true) {
-    const url = `https://cardano-${network}.blockfrost.io/api/v0/addresses/${address}/utxos?order=desc&count=100&page=${page}`;
-    const r = await fetch(url, { headers: { project_id: blockfrostApiKey } });
+    const url = `${chainBase(network)}/addresses/${address}/utxos?order=desc&count=100&page=${page}`;
+    const r = await fetch(url, { headers: { ...chainAuth(blockfrostApiKey) } });
     if (!r.ok) {
       if (r.status === 404) break;
       throw new Error(`Blockfrost utxos page ${page}: HTTP ${r.status}`);
@@ -208,16 +209,16 @@ const fetchUtxosBlockfrost = async (address, blockfrostApiKey, network) => {
 };
 
 const fetchTip = async (blockfrostApiKey, network) => {
-  const r = await fetch(`https://cardano-${network}.blockfrost.io/api/v0/blocks/latest`, {
-    headers: { project_id: blockfrostApiKey },
+  const r = await fetch(`${chainBase(network)}/blocks/latest`, {
+    headers: { ...chainAuth(blockfrostApiKey) },
   });
   if (!r.ok) throw new Error(`Blockfrost tip: HTTP ${r.status}`);
   return r.json();
 };
 
 const fetchProtocolParams = async (blockfrostApiKey, network) => {
-  const r = await fetch(`https://cardano-${network}.blockfrost.io/api/v0/epochs/latest/parameters`, {
-    headers: { project_id: blockfrostApiKey },
+  const r = await fetch(`${chainBase(network)}/epochs/latest/parameters`, {
+    headers: { ...chainAuth(blockfrostApiKey) },
   });
   if (!r.ok) throw new Error(`Blockfrost params: HTTP ${r.status}`);
   return r.json();
@@ -234,7 +235,7 @@ const buildAndSubmit = async () => {
   // Take the blockfrost project id from the network's BFF env (already
   // network-scoped), not from minting.handle.me/.env which is a global
   // file that may be pointed at any network at any time.
-  const blockfrostApiKey = env.BLOCKFROST_API_KEY || env.E2E_LIVE_BLOCKFROST_API_KEY;
+  const blockfrostApiKey = env.BLOCKFROST_API_KEY || env.E2E_LIVE_BLOCKFROST_API_KEY || process.env.DEMETER_BLOCKFROST_API_KEY;
   if (!blockfrostApiKey) throw new Error(`BLOCKFROST_API_KEY missing in ${BFF_ENV_PATH}`);
 
   const networkId = NETWORK_ID;

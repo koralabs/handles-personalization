@@ -2,6 +2,7 @@
 // Build ONE unsigned personalization reference-script deployment at the handlecontract
 // multisig address (mainnet 2-of-4 by default; --network preview|preprod for testnets). No signing or submission. Run sequentially after
 // the preceding deployment confirms so the clean funding change is current.
+import { chainAuth, chainBase } from "../helpers/cardano-sdk/chainApi.js";
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Buffer } from 'node:buffer';
 import sodium from 'libsodium-wrappers-sumo';
@@ -26,10 +27,10 @@ if (fromChain ? !args.handle : !CONTRACTS[slug]) {
 }
 const network = args.network || 'mainnet';
 if (!['mainnet', 'preprod', 'preview'].includes(network)) throw new Error(`unknown --network ${network}`);
-const blockfrostBase = `https://cardano-${network}.blockfrost.io/api/v0`;
+const blockfrostBase = chainBase(network);
 const handlesApiBase = network === 'mainnet' ? 'https://api.handle.me' : `https://${network}.api.handle.me`;
-const key = process.env.BLOCKFROST_API_KEY;
-if (!key) throw new Error('BLOCKFROST_API_KEY required');
+const key = process.env.BLOCKFROST_API_KEY || process.env.DEMETER_BLOCKFROST_API_KEY;
+if (!key) throw new Error('BLOCKFROST_API_KEY or DEMETER_BLOCKFROST_API_KEY required');
 const nativeScriptCborHex = readFileSync(args['native-script-cbor-file'], 'utf8').trim();
 await sodium.ready;
 // Script hash = blake2b-224(language tag || bytes); tag 2 = PlutusV2, 3 = PlutusV3.
@@ -38,10 +39,10 @@ const scriptHash = (hex, tag) => Buffer.from(sodium.crypto_generichash(28, Buffe
 let languageTag = LANGUAGE_TAG.plutusV3;
 let compiledCode;
 if (fromChain) {
-  const response = await fetch(`${blockfrostBase}/scripts/${args['script-hash']}/cbor`, { headers: { project_id: key } });
+  const response = await fetch(`${blockfrostBase}/scripts/${args['script-hash']}/cbor`, { headers: { ...chainAuth(key) } });
   if (!response.ok) throw new Error(`script ${args['script-hash']} lookup failed: HTTP ${response.status}`);
   compiledCode = (await response.json()).cbor;
-  const infoResponse = await fetch(`${blockfrostBase}/scripts/${args['script-hash']}`, { headers: { project_id: key } });
+  const infoResponse = await fetch(`${blockfrostBase}/scripts/${args['script-hash']}`, { headers: { ...chainAuth(key) } });
   if (!infoResponse.ok) throw new Error(`script ${args['script-hash']} info lookup failed: HTTP ${infoResponse.status}`);
   const { type } = await infoResponse.json();
   languageTag = LANGUAGE_TAG[type];
@@ -68,7 +69,7 @@ if (!handleResponse.ok) throw new Error(`handle lookup failed: HTTP ${handleResp
 const [currentTxId, currentIndexText] = (await handleResponse.json()).utxo.split('#');
 const currentUtxoResponse = await fetch(
   `${blockfrostBase}/txs/${currentTxId}/utxos`,
-  { headers: { project_id: key } }
+  { headers: { ...chainAuth(key) } }
 );
 if (!currentUtxoResponse.ok) throw new Error(`current UTxO lookup failed: HTTP ${currentUtxoResponse.status}`);
 const currentOutput = (await currentUtxoResponse.json()).outputs.find(
@@ -78,7 +79,7 @@ let inputRefScriptBytes = 0;
 if (currentOutput?.reference_script_hash) {
   const oldScriptResponse = await fetch(
     `${blockfrostBase}/scripts/${currentOutput.reference_script_hash}/cbor`,
-    { headers: { project_id: key } }
+    { headers: { ...chainAuth(key) } }
   );
   if (!oldScriptResponse.ok) throw new Error(`old ref-script lookup failed: HTTP ${oldScriptResponse.status}`);
   inputRefScriptBytes = (await oldScriptResponse.json()).cbor.length / 2;
